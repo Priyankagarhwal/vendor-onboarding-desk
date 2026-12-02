@@ -1,0 +1,27 @@
+const PRESETS = [
+  { key: 'happy', tag: 'Happy path', title: 'Clean Indian supplier', why: 'Everything complete and consistent. The bank name says "Pvt. Ltd." vs "Private Limited", and normalisation has to treat these as the same.',
+    data: { legalName: 'Shree Balaji Industrial Supplies Private Limited', entityType: 'Private Limited', country: 'IN', state: 'Haryana', address: 'Plot 14, Sector 37, Gurugram 122001', contactName: 'Anil Mehta', contactEmail: 'accounts@shreebalajisupplies.in', taxId: '06AAKCS4821M1Z0', pan: 'AAKCS4821M',
+      bank: { holderName: 'Shree Balaji Industrial Supplies Pvt. Ltd.', account: '39876543210', bankCode: 'SBIN0001234' },
+      documents: [{ type: 'incorporation_certificate', provided: true }, { type: 'gst_certificate', provided: true }, { type: 'pan_card', provided: true }, { type: 'cancelled_cheque', provided: true }] } },
+  { key: 'de', tag: 'Happy path', title: 'German supplier (different rule pack)', why: 'Same process, country-specific rules: German VAT ID format, IBAN mod-97 checksum, BIC, Handelsregister extract.',
+    data: { legalName: 'Rheinwerk Sensorik GmbH', entityType: 'GmbH', country: 'DE', state: 'Nordrhein-Westfalen', address: 'Industriestraße 8, 50667 Köln', contactName: 'Julia Becker', contactEmail: 'j.becker@rheinwerk-sensorik.de', taxId: 'DE811569869',
+      bank: { holderName: 'Rheinwerk Sensorik GmbH', account: 'DE89370400440532013000', bankCode: 'COBADEFFXXX' },
+      documents: [{ type: 'registration_extract', provided: true }, { type: 'vat_certificate', provided: true }, { type: 'bank_letter', provided: true, expiry: '2027-06-30' }] } },
+  { key: 'incomplete', tag: 'Edge case 1', title: 'Incomplete + typo + expired doc', why: 'The everyday mess: two documents missing, an IFSC with a dropped character, and an expired bank letter. Should go PENDING with one consolidated email that asks only for what is wrong.',
+    data: { legalName: 'Meridian Office Solutions Private Limited', entityType: 'Private Limited', country: 'IN', state: 'Rajasthan', address: '22 MI Road, Jaipur 302001', contactName: 'Pooja Sharma', contactEmail: 'pooja@meridianoffice.co.in', taxId: '08AAHCM6621K1Z7', pan: 'AAHCM6621K',
+      bank: { holderName: 'Meridian Office Solutions Pvt Ltd', account: '00451000234567', bankCode: 'ICIC000456' },
+      documents: [{ type: 'incorporation_certificate', provided: true }, { type: 'gst_certificate', provided: false }, { type: 'pan_card', provided: false }, { type: 'cancelled_cheque', provided: true, expiry: '2026-09-30' }] } },
+  { key: 'subtle', tag: 'Edge case 2', title: 'Looks fine, but fields disagree', why: 'Every field is filled and every format is valid, including the GSTIN checksum. Only cross-referencing shows the GSTIN is from Maharashtra while the address is in Karnataka, and its embedded PAN differs from the PAN given.',
+    data: { legalName: 'Ravindra Precision Tools Private Limited', entityType: 'Private Limited', country: 'IN', state: 'Karnataka', address: '45 Peenya Industrial Area, Bengaluru 560058', contactName: 'Suresh Rao', contactEmail: 'suresh@ravindraprecision.com', taxId: '27AAKCR5530H1Z8', pan: 'AAKCR5503H',
+      bank: { holderName: 'Ravindra Precision Tools Pvt Ltd', account: '1234500098765', bankCode: 'KKBK0008040' },
+      documents: [{ type: 'incorporation_certificate', provided: true }, { type: 'gst_certificate', provided: true }, { type: 'pan_card', provided: true }, { type: 'cancelled_cheque', provided: true }] } },
+  { key: 'personal', tag: 'Edge case 3', title: 'Bank account in a person’s name', why: 'An LLP gives a partner’s personal account. This is common with small vendors and is not automatically fraud, but payment can’t go there without proof. Goes to review, and the vendor is asked for a business account.',
+    data: { legalName: 'Kumar Logistics LLP', entityType: 'LLP', country: 'IN', state: 'Tamil Nadu', address: '7 GST Road, Guindy, Chennai 600032', contactName: 'Rakesh Kumar', contactEmail: 'kumarlogistics.chn@gmail.com', taxId: '33AAQFK2290L1ZY', pan: 'AAQFK2290L',
+      bank: { holderName: 'Rakesh Kumar', account: '20145678901', bankCode: 'IOBA0000123' },
+      documents: [{ type: 'incorporation_certificate', provided: true }, { type: 'gst_certificate', provided: true }, { type: 'pan_card', provided: true }, { type: 'cancelled_cheque', provided: true }] } },
+  { key: 'fraud', tag: 'Edge case 4', title: 'New vendor reuses an existing vendor’s bank account', why: 'Clean submission, valid GSTIN, but the bank account already belongs to approved vendor V-1042 under a different name. This is a payment-diversion pattern, so it is REJECTED and escalated. The vendor email deliberately gives no reason, to avoid tipping off.',
+    data: { legalName: 'Kaveri Pack Solutions Private Limited', entityType: 'Private Limited', country: 'IN', state: 'Karnataka', address: '3rd Floor, 12 Residency Road, Bengaluru 560025', contactName: 'Vikram N', contactEmail: 'vikram@kaveripacksolutions.in', taxId: '29AAPCK4410B1ZP', pan: 'AAPCK4410B',
+      bank: { holderName: 'Kaveri Pack Solutions Pvt Ltd', account: '50200012345678', bankCode: 'HDFC0001234' },
+      documents: [{ type: 'incorporation_certificate', provided: true }, { type: 'gst_certificate', provided: true }, { type: 'pan_card', provided: true }, { type: 'cancelled_cheque', provided: true }] } }
+];
+if (typeof module !== 'undefined') module.exports = PRESETS;

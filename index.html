@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vendor Onboarding Desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a procurement control desk, calm and exact, every decision explained.
+   IDEA: an inspection line. A submission passes stations; each station stamps it.
+   PICTURE: the live stage rail plus the check feed, filling the right side.
+   COLOUR and TYPE: steel panel, black ink, white cards, alarm red for blocks; Inter Tight + Inter.
+   LAYOUT: input column left, live run dominant right; dashboard and rules as tabs. */
+:root{color-scheme:light dark;
+--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#ffffff,#1f2327);--panel2:light-dark(#eef1f3,#262b30);
+--ink:light-dark(#0e1113,#eef1f3);--mute:light-dark(#56616b,#9aa5ae);--line:light-dark(#c3cad0,#343b42);
+--red:#e8251a;--ok:light-dark(#17703f,#4cc785);--warn:light-dark(#a35a00,#f0a63a);--info:light-dark(#2d5d8a,#7fb2e3);
+--okbg:light-dark(#e3f3ea,#14301f);--warnbg:light-dark(#fbeed9,#3a2a10);--redbg:light-dark(#fde4e2,#3d1513)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;margin:0;line-height:1.1}
+code,.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13px}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:16px max(3vw,16px);background:var(--ink);color:var(--bg)}
+header h1{font-size:22px;color:light-dark(#fff,#0e1113)}header p{margin:2px 0 0;font-size:13px;opacity:.75;color:light-dark(#fff,#0e1113)}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:transparent;border:1px solid transparent;color:light-dark(#fff,#0e1113);opacity:.7;padding:10px 16px;border-radius:6px;font:600 14px Inter;cursor:pointer;min-height:44px}
+nav button[aria-selected=true]{opacity:1;border-color:currentColor}
+main{padding:20px max(3vw,16px) 48px;max-width:1440px;margin:0 auto}
+.view{display:none}.view.on{display:block}
+.grid{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:960px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+.card h2{font-size:17px;margin-bottom:12px}.sub{color:var(--mute);font-size:13px}
+.presets{display:grid;gap:8px;margin-bottom:16px}
+.pre{text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer;color:var(--ink);font:inherit;min-height:44px}
+.pre b{display:block;font-size:14px}.pre span{font-size:12px;color:var(--mute)}
+.pre[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 3px 0 0 var(--ink)}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:99px;background:var(--line);margin-right:6px;color:var(--ink)}
+label{display:block;font-size:12px;font-weight:600;color:var(--mute);margin:10px 0 4px}
+input,select,textarea{width:100%;font:15px Inter;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);min-height:40px}
+textarea{font:12px/1.45 "JetBrains Mono",monospace;min-height:260px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
+fieldset{border:1px solid var(--line);border-radius:8px;margin:14px 0 0;padding:4px 12px 12px}legend{font-size:12px;font-weight:700;padding:0 6px}
+.doc{display:grid;grid-template-columns:auto minmax(0,1fr) 130px;gap:8px;align-items:center;margin-top:8px;font-size:13px}
+.doc input[type=checkbox]{width:20px;height:20px;min-height:0}.doc input[type=date]{font-size:13px;padding:6px;min-height:34px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--ink);color:var(--panel);border:0;border-radius:8px;padding:12px 18px;font:600 15px Inter;cursor:pointer;min-height:44px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:wait}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+/* stage rail */
+.rail{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:4px 0 18px}
+.st{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 8px;font-size:12px;position:relative}
+.st b{display:block;font:600 13px "Inter Tight";margin-bottom:2px}.st i{font-style:normal;color:var(--mute)}
+.st.run{border-color:var(--ink);animation:pulse 1s infinite}.st.pass{background:var(--okbg);border-color:var(--ok)}.st.warn{background:var(--warnbg);border-color:var(--warn)}.st.fail{background:var(--redbg);border-color:var(--red)}
+@keyframes pulse{50%{box-shadow:0 0 0 3px light-dark(#0e111322,#ffffff22)}}
+@media(prefers-reduced-motion:reduce){.st.run{animation:none}}
+@media(max-width:720px){.rail{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.feed{display:grid;gap:6px;max-height:420px;overflow:auto;padding-right:4px}
+.chk{display:grid;grid-template-columns:22px 92px minmax(0,1fr);gap:8px;align-items:start;padding:8px 10px;border-radius:6px;background:var(--panel2);font-size:13px}
+.chk .dot{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff;margin-top:1px}
+.dot.pass{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.fail{background:var(--red)}
+.chk .stg{color:var(--mute);font-size:12px}.chk strong{font-weight:600}.chk p{margin:2px 0 0;color:var(--mute)}
+.sevb{font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;margin-left:6px;vertical-align:1px}
+.sevb.block{background:var(--red);color:#fff}.sevb.review{background:var(--warn);color:#fff}.sevb.fixable{background:var(--info);color:#fff}.sevb.info{background:var(--line);color:var(--ink)}
+@media(max-width:600px){.chk{grid-template-columns:22px minmax(0,1fr)}.chk .stg{display:none}}
+.decision{margin-top:18px;border-radius:10px;padding:18px;border:2px solid var(--line)}
+.decision.APPROVED{border-color:var(--ok);background:var(--okbg)}.decision.PENDING{border-color:var(--warn);background:var(--warnbg)}.decision.REJECTED{border-color:var(--red);background:var(--redbg)}
+.big{font:700 clamp(26px,4vw,38px)/1 "Inter Tight";letter-spacing:-.01em}
+.decision.APPROVED .big{color:var(--ok)}.decision.PENDING .big{color:var(--warn)}.decision.REJECTED .big{color:var(--red)}
+.outs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:14px}
+@media(max-width:760px){.outs{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px}
+.box h3{font-size:14px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.box pre{white-space:pre-wrap;margin:0;font:13px/1.5 Inter}
+.copy{font:600 12px Inter;padding:6px 10px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;min-height:32px}
+.empty{padding:40px 10px;text-align:center;color:var(--mute)}
+details{margin-top:14px}summary{cursor:pointer;font-weight:600;font-size:13px}details pre{font:12px/1.4 "JetBrains Mono",monospace;background:var(--panel2);padding:10px;border-radius:6px;overflow:auto;max-height:300px}
+.why{font-size:13px;background:var(--panel2);border-left:3px solid var(--ink);padding:8px 12px;border-radius:0 6px 6px 0;margin:0 0 14px}
+/* dashboard */
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:16px}
+@media(max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.kpi b{display:block;font:700 32px/1 "Inter Tight";margin-top:6px}.kpi span{font-size:12px;color:var(--mute);font-weight:600}
+.kpi.a b{color:var(--ok)}.kpi.p b{color:var(--warn)}.kpi.r b{color:var(--red)}
+.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--panel2);margin:6px 0 16px}
+.bar div{height:100%}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--mute);font-weight:600;padding:8px;border-bottom:1px solid var(--line)}
+td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--panel2)}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.pill.APPROVED{background:var(--okbg);color:var(--ok)}.pill.PENDING{background:var(--warnbg);color:var(--warn)}.pill.REJECTED{background:var(--redbg);color:var(--red)}
+.scroll{overflow-x:auto}
+.rules h3{font-size:15px;margin:18px 0 6px}.rules ul{margin:0;padding-left:20px}.rules li{margin:4px 0}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute);font-size:12px}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Vendor Onboarding Desk</h1><p>Submission in → checks → approved, pending or rejected, with reasons and the vendor email</p></div>
+  <nav role="tablist">
+    <button role="tab" data-v="run" aria-selected="true">Run</button>
+    <button role="tab" data-v="dash" aria-selected="false">Dashboard <span id="navCount"></span></button>
+    <button role="tab" data-v="rules" aria-selected="false">Rules &amp; assumptions</button>
+  </nav>
+</header>
+<main>
+<section class="view on" id="v-run">
+  <div class="grid">
+    <div class="card">
+      <h2>1 · Vendor submission</h2>
+      <p class="sub" style="margin-top:-6px">Pick a test case or fill the form yourself. All test data is made up.</p>
+      <div class="presets" id="presets"></div>
+      <div id="formWrap">
+        <form id="f" autocomplete="off"></form>
+      </div>
+      <details id="jsonBox"><summary>Edit as JSON (paste any submission)</summary>
+        <textarea id="json" spellcheck="false" aria-label="Submission JSON"></textarea>
+        <div class="row"><button class="btn ghost" type="button" id="applyJson">Load JSON into form</button></div>
+        <p class="sub" id="jsonErr"></p>
+      </details>
+      <div class="row"><button class="btn" id="runBtn" type="button">▶ Run onboarding</button><button class="btn ghost" id="instant" type="button" aria-pressed="false">Instant mode: off</button></div>
+    </div>
+    <div class="card" id="runCard">
+      <h2>2 · Live run</h2>
+      <div class="rail" id="rail"></div>
+      <div id="why"></div>
+      <div class="feed" id="feed"><div class="empty">Choose a submission and press <b>Run onboarding</b>. Each station lights up as it executes.</div></div>
+      <div id="result"></div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-dash">
+  <div class="kpis" id="kpis"></div>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">Run history</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="runAll" type="button">Run all 6 test cases</button><button class="btn ghost" id="clear" type="button">Clear history</button></div></div>
+    <div class="bar" id="bar" style="margin-top:14px"></div>
+    <div class="scroll"><table class="stack"><thead><tr><th>Time</th><th>Run</th><th>Vendor</th><th>Country</th><th>Status</th><th>Outcome</th><th style="text-align:right">Issues</th><th style="text-align:right">Checks</th></tr></thead><tbody id="hist"></tbody></table></div>
+    <p class="sub" id="histEmpty">No runs yet. Run a submission, or press <b>Run all 6 test cases</b>. Click any row to open its full trace.</p>
+  </div>
+</section>
+
+<section class="view rules" id="v-rules">
+  <div class="cols">
+    <div class="card">
+      <h2>How a decision is made</h2>
+      <p>Every check returns a severity. The highest severity decides the status:</p>
+      <ul>
+        <li><span class="sevb block">BLOCK</span> → <b>REJECTED</b> and escalated to compliance. The vendor gets a neutral message with no reason (no tipping off).</li>
+        <li><span class="sevb review">REVIEW</span> → <b>PENDING, internal review</b>. Fields contradict each other; a human must look before money moves.</li>
+        <li><span class="sevb fixable">FIXABLE</span> → <b>PENDING, awaiting vendor</b>. Missing, expired or mistyped items, all requested in one email.</li>
+        <li><span class="sevb info">INFO</span> → noted for the reviewer, does not block approval.</li>
+      </ul>
+      <h3>Stations</h3>
+      <ul>
+        <li><b>Intake:</b> parse the submission and pick the country rule pack (India, Germany). Unknown country → human.</li>
+        <li><b>Completeness:</b> mandatory fields, required documents per country, document expiry.</li>
+        <li><b>Format:</b> GSTIN regex + mod-36 check digit, PAN, IFSC, account length; DE VAT ID, IBAN mod-97, BIC; email.</li>
+        <li><b>Cross-check:</b> GSTIN state code vs address state; PAN inside GSTIN vs PAN given; entity type vs PAN holder type (C/F/P); bank holder name vs legal name (normalised token match); bank country vs vendor country; free-mail domain.</li>
+        <li><b>Risk:</b> bank account or tax ID already in the vendor master. Same account under a different name = payment-diversion pattern.</li>
+        <li><b>Decision</b> and <b>Communicate:</b> status + reason, vendor email listing only what's needed, internal note for the reviewer.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Assumptions</h2>
+      <ul>
+        <li>A submission is a structured form (JSON). Document upload is represented by an "attached" flag + expiry date; OCR of the documents is out of scope for this build.</li>
+        <li>Rules are deterministic on purpose: the decision must be explainable and repeatable for audit, and the demo can't fail on an API outage.</li>
+        <li>Name match ≥ 80% after normalising suffixes (Private Limited = Pvt Ltd) counts as a match.</li>
+        <li>A personal account for a company isn't treated as fraud, only as a review item, because small vendors often do this.</li>
+        <li>No live GST portal / bank penny-drop lookup. These are the next integrations (see below).</li>
+      </ul>
+      <h3>Vendor master (existing approved vendors)</h3>
+      <div class="scroll"><table><thead><tr><th>ID</th><th>Name</th><th>Tax ID</th><th>Account</th></tr></thead><tbody id="master"></tbody></table></div>
+      <h3>What I'd build next</h3>
+      <ul>
+        <li>GST portal + bank penny-drop verification to confirm the account holder name at the bank.</li>
+        <li>LLM/OCR extraction of uploaded certificates, then cross-check them against the form fields.</li>
+        <li>Auto-resume: when the vendor replies, re-run only the failed checks.</li>
+        <li>Sanctions-list screening and more country rule packs.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+</main>
+<script>// ===== Vendor onboarding rules engine (pure functions, no network) =====
+const ENGINE = (() => {
+  const TODAY = () => new Date().toISOString().slice(0, 10);
+
+  // Existing approved vendor master (what procurement already pays)
+  const VENDOR_MASTER = [
+    { id: 'V-1042', name: 'Kaveri Packaging Pvt Ltd', taxId: '29AABCK7712Q1ZX', account: '50200012345678', bankCode: 'HDFC0001234' },
+    { id: 'V-1077', name: 'Northline Freight LLP', taxId: '07AAMFN3381C1Z4', account: '918020045671234', bankCode: 'UTIB0000456' },
+    { id: 'V-1103', name: 'Brightline Electricals Pvt Ltd', taxId: '06AABCB2201D1Z9', account: '000405112233', bankCode: 'ICIC0000004' }
+  ];
+
+  const IN_STATES = { '06': 'Haryana', '07': 'Delhi', '08': 'Rajasthan', '09': 'Uttar Pradesh', '19': 'West Bengal', '24': 'Gujarat', '27': 'Maharashtra', '29': 'Karnataka', '32': 'Kerala', '33': 'Tamil Nadu', '36': 'Telangana' };
+
+  const REQUIRED_DOCS = {
+    IN: [['incorporation_certificate', 'Certificate of incorporation / registration'], ['gst_certificate', 'GST registration certificate'], ['pan_card', 'PAN card copy'], ['cancelled_cheque', 'Cancelled cheque or bank letter']],
+    DE: [['registration_extract', 'Commercial register extract (Handelsregister)'], ['vat_certificate', 'VAT registration confirmation'], ['bank_letter', 'Bank confirmation letter']]
+  };
+
+  const FREE_MAIL = ['gmail.com', 'yahoo.com', 'yahoo.co.in', 'outlook.com', 'hotmail.com', 'rediffmail.com'];
+  const B36 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+  const gstinCheck = (g) => {
+    let sum = 0;
+    for (let i = 0; i < 14; i++) { const p = B36.indexOf(g[i]) * (i % 2 ? 2 : 1); sum += Math.floor(p / 36) + (p % 36); }
+    return B36[(36 - (sum % 36)) % 36];
+  };
+  const ibanValid = (iban) => {
+    const s = iban.replace(/\s/g, '').toUpperCase();
+    if (!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(s)) return false;
+    const r = (s.slice(4) + s.slice(0, 4)).replace(/[A-Z]/g, c => (c.charCodeAt(0) - 55).toString());
+    let m = 0; for (const d of r) m = (m * 10 + +d) % 97;
+    return m === 1;
+  };
+
+  const SUFFIX = [[/\bprivate\b/g, 'pvt'], [/\blimited\b/g, 'ltd'], [/\bincorporated\b/g, 'inc'], [/\bcompany\b/g, 'co'], [/\bm\/s\b/g, '']];
+  const norm = (n) => { let s = (n || '').toLowerCase().replace(/[.,&()'-]/g, ' '); SUFFIX.forEach(([a, b]) => s = s.replace(a, b)); return s.replace(/\s+/g, ' ').trim(); };
+  const LEGAL = ['pvt', 'ltd', 'llp', 'gmbh', 'inc', 'co', 'ag'];
+  const nameSim = (a, b) => {
+    const A = new Set(norm(a).split(' ').filter(Boolean)), B = new Set(norm(b).split(' ').filter(Boolean));
+    if (!A.size || !B.size) return 0;
+    const inter = [...A].filter(x => B.has(x)).length;
+    return inter / new Set([...A, ...B]).size;
+  };
+  const hasLegalSuffix = (n) => norm(n).split(' ').some(t => LEGAL.includes(t));
+
+  const ENTITY_PAN = { 'Private Limited': 'C', 'Public Limited': 'C', 'LLP': 'F', 'Partnership': 'F', 'Proprietorship': 'P' };
+
+  // Each check: {stage, id, label, result: pass|warn|fail, sev: ok|info|fixable|review|block, detail, ask?}
+  function run(sub) {
+    const out = []; const add = (o) => out.push(Object.assign({ result: 'pass', sev: 'ok' }, o));
+    const s = sub || {}; const c = (s.country || '').toUpperCase();
+    const bank = s.bank || {}; const docs = s.documents || [];
+
+    // ---- 1. Intake
+    add({ stage: 'Intake', id: 'parse', label: 'Submission received and parsed', detail: `${s.legalName || 'Unnamed vendor'} · country ${c || '?'} · ${docs.filter(d => d.provided).length} documents attached` });
+    if (!REQUIRED_DOCS[c]) add({ stage: 'Intake', id: 'country', label: 'Supported country', result: 'fail', sev: 'review', detail: `No rule pack for country "${c || 'blank'}". Routed to a human reviewer.` });
+
+    // ---- 2. Completeness
+    const fields = [['legalName', 'Legal entity name'], ['entityType', 'Entity type'], ['address', 'Registered address'], ['state', 'State / region'], ['contactEmail', 'Contact email'], ['taxId', c === 'DE' ? 'VAT ID' : 'GSTIN']];
+    if (c === 'IN') fields.push(['pan', 'PAN']);
+    const missing = fields.filter(([k]) => !String(s[k] || '').trim());
+    const bankMissing = [['holderName', 'Bank account holder name'], ['account', c === 'DE' ? 'IBAN' : 'Account number'], ['bankCode', c === 'DE' ? 'BIC/SWIFT' : 'IFSC code']].filter(([k]) => !String(bank[k] || '').trim());
+    const allMissing = [...missing, ...bankMissing];
+    add({ stage: 'Completeness', id: 'fields', label: 'Mandatory fields present', result: allMissing.length ? 'fail' : 'pass', sev: allMissing.length ? 'fixable' : 'ok', detail: allMissing.length ? 'Missing: ' + allMissing.map(x => x[1]).join(', ') : `All ${fields.length + 3} mandatory fields filled`, ask: allMissing.map(x => `${x[1]} (this field was left blank)`) });
+    const req = REQUIRED_DOCS[c] || [];
+    const docMissing = req.filter(([t]) => !docs.find(d => d.type === t && d.provided));
+    add({ stage: 'Completeness', id: 'docs', label: 'Required documents attached', result: docMissing.length ? 'fail' : 'pass', sev: docMissing.length ? 'fixable' : 'ok', detail: docMissing.length ? 'Not attached: ' + docMissing.map(x => x[1]).join(', ') : `${req.length}/${req.length} required documents attached`, ask: docMissing.map(x => x[1]) });
+    const expired = docs.filter(d => d.provided && d.expiry && d.expiry < TODAY());
+    if (expired.length) add({ stage: 'Completeness', id: 'expiry', label: 'Documents in date', result: 'fail', sev: 'fixable', detail: expired.map(d => `${(req.find(r => r[0] === d.type) || [0, d.type])[1]} expired on ${d.expiry}`).join('; '), ask: expired.map(d => `A current copy of the ${(req.find(r => r[0] === d.type) || [0, d.type.replace(/_/g, ' ')])[1].toLowerCase()} (the one we received is dated/valid only until ${d.expiry})`) });
+    else add({ stage: 'Completeness', id: 'expiry', label: 'Documents in date', detail: 'No expired documents' });
+
+    // ---- 3. Format validation
+    const tax = String(s.taxId || '').toUpperCase().replace(/\s/g, '');
+    if (c === 'IN') {
+      if (tax) {
+        const fmt = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(tax);
+        if (!fmt) add({ stage: 'Format', id: 'gstin', label: 'GSTIN format', result: 'fail', sev: 'fixable', detail: `"${tax}" is not a valid 15-character GSTIN`, ask: ['A correct GSTIN (the one provided does not match the 15-character GSTIN format)'] });
+        else if (gstinCheck(tax) !== tax[14]) add({ stage: 'Format', id: 'gstin', label: 'GSTIN checksum', result: 'fail', sev: 'fixable', detail: `Check digit should be ${gstinCheck(tax)}, got ${tax[14]}. Likely a typo.`, ask: ['Please re-check your GSTIN; the last character does not validate'] });
+        else add({ stage: 'Format', id: 'gstin', label: 'GSTIN format + checksum', detail: `${tax} is structurally valid (mod-36 check digit OK)` });
+      }
+      const pan = String(s.pan || '').toUpperCase();
+      if (pan) add(/^[A-Z]{5}\d{4}[A-Z]$/.test(pan) ? { stage: 'Format', id: 'pan', label: 'PAN format', detail: `${pan} is valid` } : { stage: 'Format', id: 'pan', label: 'PAN format', result: 'fail', sev: 'fixable', detail: `"${pan}" is not a valid PAN`, ask: ['A correct 10-character PAN'] });
+      if (bank.bankCode) add(/^[A-Z]{4}0[A-Z0-9]{6}$/.test(String(bank.bankCode).toUpperCase()) ? { stage: 'Format', id: 'ifsc', label: 'IFSC format', detail: `${bank.bankCode} is valid (bank ${bank.bankCode.slice(0, 4)})` } : { stage: 'Format', id: 'ifsc', label: 'IFSC format', result: 'fail', sev: 'fixable', detail: `"${bank.bankCode}" is not a valid IFSC (needs 4 letters + 0 + 6 characters)`, ask: [`Correct IFSC code (we received "${bank.bankCode}", which is not a valid format)`] });
+      if (bank.account) add(/^\d{9,18}$/.test(bank.account) ? { stage: 'Format', id: 'acct', label: 'Account number format', detail: `${bank.account.length} digits` } : { stage: 'Format', id: 'acct', label: 'Account number format', result: 'fail', sev: 'fixable', detail: 'Indian account numbers are 9–18 digits', ask: ['Correct bank account number'] });
+    } else if (c === 'DE') {
+      if (tax) add(/^DE\d{9}$/.test(tax) ? { stage: 'Format', id: 'vat', label: 'German VAT ID format', detail: `${tax} matches DE + 9 digits` } : { stage: 'Format', id: 'vat', label: 'German VAT ID format', result: 'fail', sev: 'fixable', detail: `"${tax}" should be DE followed by 9 digits`, ask: ['A valid German VAT ID (DE + 9 digits)'] });
+      if (bank.account) add(ibanValid(bank.account) ? { stage: 'Format', id: 'iban', label: 'IBAN mod-97 check', detail: `${bank.account} passes ISO 13616 checksum` } : { stage: 'Format', id: 'iban', label: 'IBAN mod-97 check', result: 'fail', sev: 'fixable', detail: 'IBAN checksum fails, likely a typo', ask: ['Please re-check the IBAN; it fails the checksum'] });
+      if (bank.bankCode) add(/^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(bank.bankCode.toUpperCase()) ? { stage: 'Format', id: 'bic', label: 'BIC format', detail: `${bank.bankCode} is valid` } : { stage: 'Format', id: 'bic', label: 'BIC format', result: 'fail', sev: 'fixable', detail: 'Invalid BIC', ask: ['Correct BIC/SWIFT code'] });
+    }
+    const email = String(s.contactEmail || '');
+    if (email) add(/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email) ? { stage: 'Format', id: 'email', label: 'Email format', detail: email } : { stage: 'Format', id: 'email', label: 'Email format', result: 'fail', sev: 'fixable', detail: `"${email}" is not a valid email`, ask: ['A valid contact email'] });
+
+    // ---- 4. Cross-field consistency
+    if (c === 'IN' && /^\d{2}[A-Z]{5}\d{4}[A-Z]/.test(tax)) {
+      const st = IN_STATES[tax.slice(0, 2)];
+      if (s.state) add(st && st.toLowerCase() === String(s.state).toLowerCase() ? { stage: 'Cross-check', id: 'state', label: 'GSTIN state code ↔ address state', detail: `Code ${tax.slice(0, 2)} = ${st}, matches address` } : { stage: 'Cross-check', id: 'state', label: 'GSTIN state code ↔ address state', result: 'fail', sev: 'review', detail: `GSTIN is registered in ${st || 'unknown state ' + tax.slice(0, 2)}, but address says ${s.state}`, ask: [`GST registration for your ${s.state} place of business (the GSTIN provided is registered in ${st || 'another state'})`] });
+      const pan = String(s.pan || '').toUpperCase();
+      if (pan) add(tax.slice(2, 12) === pan ? { stage: 'Cross-check', id: 'panGst', label: 'PAN embedded in GSTIN ↔ PAN provided', detail: 'Same PAN on both' } : { stage: 'Cross-check', id: 'panGst', label: 'PAN embedded in GSTIN ↔ PAN provided', result: 'fail', sev: 'review', detail: `GSTIN contains PAN ${tax.slice(2, 12)}, but PAN given is ${pan}. Either a typo or the GSTIN belongs to a different legal entity.`, ask: ['Please confirm your PAN; it does not match the PAN inside your GSTIN'] });
+      const expect = ENTITY_PAN[s.entityType];
+      if (expect && pan.length === 10) add(pan[3] === expect ? { stage: 'Cross-check', id: 'panType', label: 'Entity type ↔ PAN holder type', detail: `PAN 4th char "${pan[3]}" fits ${s.entityType}` } : { stage: 'Cross-check', id: 'panType', label: 'Entity type ↔ PAN holder type', result: 'fail', sev: 'review', detail: `${s.entityType} should have PAN type "${expect}", got "${pan[3]}"` });
+    }
+    if (c === 'DE' && bank.account) {
+      const ic = bank.account.replace(/\s/g, '').slice(0, 2).toUpperCase();
+      add(ic === 'DE' ? { stage: 'Cross-check', id: 'bankCountry', label: 'Bank country ↔ vendor country', detail: 'German IBAN for German vendor' } : { stage: 'Cross-check', id: 'bankCountry', label: 'Bank country ↔ vendor country', result: 'fail', sev: 'review', detail: `IBAN is from ${ic}, vendor is in DE. Cross-border accounts need treasury sign-off.` });
+    }
+    if (s.legalName && bank.holderName) {
+      const sim = nameSim(s.legalName, bank.holderName);
+      const pct = Math.round(sim * 100);
+      if (sim >= 0.8) add({ stage: 'Cross-check', id: 'holder', label: 'Bank holder name ↔ legal name', detail: `${pct}% match after normalising suffixes ("${bank.holderName}" ≈ "${s.legalName}")` });
+      else {
+        const personal = !hasLegalSuffix(bank.holderName) && hasLegalSuffix(s.legalName);
+        add({ stage: 'Cross-check', id: 'holder', label: 'Bank holder name ↔ legal name', result: 'fail', sev: 'review', detail: `Only ${pct}% match: account held by "${bank.holderName}", vendor is "${s.legalName}".` + (personal ? ' Account appears to be a personal account, not the business.' : ''), ask: [personal ? `A bank account in the name of ${s.legalName}. Payments can't go to a personal account. If the business has none yet, send a bank letter linking this account to the entity.` : `A bank letter confirming the account holder; the name on the account ("${bank.holderName}") does not match your legal name`] });
+      }
+    }
+    const dom = email.split('@')[1] || '';
+    if (dom && FREE_MAIL.includes(dom.toLowerCase()) && hasLegalSuffix(s.legalName || '')) add({ stage: 'Cross-check', id: 'domain', label: 'Business email domain', result: 'warn', sev: 'info', detail: `Registered company using a free mailbox (${dom}). Not blocking, noted for reviewer.` });
+    else if (dom) add({ stage: 'Cross-check', id: 'domain', label: 'Business email domain', detail: `Company domain ${dom}` });
+
+    // ---- 5. Risk: duplicates against vendor master
+    const acct = String(bank.account || '').replace(/\s/g, '');
+    const hitAcct = VENDOR_MASTER.find(v => v.account === acct);
+    const hitTax = VENDOR_MASTER.find(v => v.taxId === tax);
+    if (hitAcct && nameSim(hitAcct.name, s.legalName) < 0.8) add({ stage: 'Risk', id: 'dupBank', label: 'Bank account not used by another vendor', result: 'fail', sev: 'block', detail: `Account ${acct} already belongs to ${hitAcct.id} "${hitAcct.name}". A new entity reusing an existing vendor's account is a classic payment-diversion pattern.` });
+    else if (hitAcct || hitTax) add({ stage: 'Risk', id: 'dup', label: 'Not already onboarded', result: 'fail', sev: 'block', detail: `Matches existing vendor ${(hitAcct || hitTax).id} "${(hitAcct || hitTax).name}". Duplicate record, use the existing vendor ID.` });
+    else add({ stage: 'Risk', id: 'dup', label: 'Duplicate check vs vendor master', detail: `No match on tax ID or bank account across ${VENDOR_MASTER.length} existing vendors` });
+    if (hitTax && hitAcct !== hitTax && hitAcct) { /* covered above */ }
+
+    return decide(s, out);
+  }
+
+  function decide(s, checks) {
+    const by = (sev) => checks.filter(x => x.sev === sev);
+    const block = by('block'), review = by('review'), fix = by('fixable'), info = by('info');
+    let status, sub, reason;
+    if (block.length) { status = 'REJECTED'; sub = 'Escalated to compliance'; reason = block.map(x => x.detail).join(' '); }
+    else if (fix.length || review.length) {
+      status = 'PENDING';
+      sub = review.length && fix.length ? 'Awaiting vendor + internal review' : review.length ? 'Needs internal review' : 'Awaiting vendor';
+      reason = `${fix.length} fixable issue(s), ${review.length} inconsistency(ies) needing a reviewer.`;
+    } else { status = 'APPROVED'; sub = info.length ? 'Approved with notes' : 'Ready to create vendor record'; reason = `All ${checks.length} checks passed.` + (info.length ? ' Notes: ' + info.map(x => x.detail).join(' ') : ''); }
+
+    const asks = [...fix, ...review].flatMap(x => x.ask || []);
+    const name = s.contactName || 'there';
+    let email;
+    if (status === 'APPROVED') email = { subject: `Vendor onboarding complete: ${s.legalName}`, body: `Hi ${name},\n\nThanks for your submission. ${s.legalName} has been verified and approved as a vendor. You'll receive your vendor ID and invoicing instructions separately.\n\nRegards,\nProcurement Team` };
+    else if (status === 'PENDING') email = asks.length ? { subject: `Action needed: vendor onboarding for ${s.legalName}`, body: `Hi ${name},\n\nThanks for submitting your onboarding details. Before we can approve ${s.legalName}, we need the following:\n\n${asks.map((a, i) => `${i + 1}. ${a}`).join('\n')}\n\nPlease reply to this email with the above. Everything else in your submission has been verified, so you don't need to resend it.\n\nRegards,\nProcurement Team` } : null;
+    else email = { subject: `Vendor onboarding for ${s.legalName}`, body: `Hi ${name},\n\nThank you for your interest in working with us. We are unable to proceed with this onboarding request at this time. Our team will contact you if anything further is required.\n\nRegards,\nProcurement Team` };
+
+    const internal = status === 'REJECTED'
+      ? `COMPLIANCE ESCALATION: ${reason} Do not share the reason with the vendor (avoid tipping off). Verify by calling the existing vendor on their number on file, not the number in this submission.`
+      : review.length ? `Reviewer to check: ${review.map(x => x.label + ': ' + x.detail).join(' | ')}` : status === 'APPROVED' ? 'Create vendor master record. No manual action needed.' : 'No internal action. Waiting on vendor reply.';
+    return { status, sub, reason, checks, email, internal, counts: { block: block.length, review: review.length, fixable: fix.length, info: info.length } };
+  }
+
+  return { run, VENDOR_MASTER, IN_STATES, REQUIRED_DOCS };
+})();
+
+</script>
+<script>const PRESETS = [
+  { key: 'happy', tag: 'Happy path', title: 'Clean Indian supplier', why: 'Everything complete and consistent. The bank name says "Pvt. Ltd." vs "Private Limited", and normalisation has to treat these as the same.',
+    data: { legalName: 'Shree Balaji Industrial Supplies Private Limited', entityType: 'Private Limited', country: 'IN', state: 'Haryana', address: 'Plot 14, Sector 37, Gurugram 122001', contactName: 'Anil Mehta', contactEmail: 'accounts@shreebalajisupplies.in', taxId: '06AAKCS4821M1Z0', pan: 'AAKCS4821M',
+      bank: { holderName: 'Shree Balaji Industrial Supplies Pvt. Ltd.', account: '39876543210', bankCode: 'SBIN0001234' },
+      documents: [{ type: 'incorporation_certificate', provided: true }, { type: 'gst_certificate', provided: true }, { type: 'pan_card', provided: true }, { type: 'cancelled_cheque', provided: true }] } },
+  { key: 'de', tag: 'Happy path', title: 'German supplier (different rule pack)', why: 'Same process, country-specific rules: German VAT ID format, IBAN mod-97 checksum, BIC, Handelsregister extract.',
+    data: { legalName: 'Rheinwerk Sensorik GmbH', entityType: 'GmbH', country: 'DE', state: 'Nordrhein-Westfalen', address: 'Industriestraße 8, 50667 Köln', contactName: 'Julia Becker', contactEmail: 'j.becker@rheinwerk-sensorik.de', taxId: 'DE811569869',
+      bank: { holderName: 'Rheinwerk Sensorik GmbH', account: 'DE89370400440532013000', bankCode: 'COBADEFFXXX' },
+      documents: [{ type: 'registration_extract', provided: true }, { type: 'vat_certificate', provided: true }, { type: 'bank_letter', provided: true, expiry: '2027-06-30' }] } },
+  { key: 'incomplete', tag: 'Edge case 1', title: 'Incomplete + typo + expired doc', why: 'The everyday mess: two documents missing, an IFSC with a dropped character, and an expired bank letter. Should go PENDING with one consolidated email that asks only for what is wrong.',
+    data: { legalName: 'Meridian Office Solutions Private Limited', entityType: 'Private Limited', country: 'IN', state: 'Rajasthan', address: '22 MI Road, Jaipur 302001', contactName: 'Pooja Sharma', contactEmail: 'pooja@meridianoffice.co.in', taxId: '08AAHCM6621K1Z7', pan: 'AAHCM6621K',
+      bank: { holderName: 'Meridian Office Solutions Pvt Ltd', account: '00451000234567', bankCode: 'ICIC000456' },
+      documents: [{ type: 'incorporation_certificate', provided: true }, { type: 'gst_certificate', provided: false }, { type: 'pan_card', provided: false }, { type: 'cancelled_cheque', provided: true, expiry: '2026-09-30' }] } },
+  { key: 'subtle', tag: 'Edge case 2', title: 'Looks fine, but fields disagree', why: 'Every field is filled and every format is valid, including the GSTIN checksum. Only cross-referencing shows the GSTIN is from Maharashtra while the address is in Karnataka, and its embedded PAN differs from the PAN given.',
+    data: { legalName: 'Ravindra Precision Tools Private Limited', entityType: 'Private Limited', country: 'IN', state: 'Karnataka', address: '45 Peenya Industrial Area, Bengaluru 560058', contactName: 'Suresh Rao', contactEmail: 'suresh@ravindraprecision.com', taxId: '27AAKCR5530H1Z8', pan: 'AAKCR5503H',
+      bank: { holderName: 'Ravindra Precision Tools Pvt Ltd', account: '1234500098765', bankCode: 'KKBK0008040' },
+      documents: [{ type: 'incorporation_certificate', provided: true }, { type: 'gst_certificate', provided: true }, { type: 'pan_card', provided: true }, { type: 'cancelled_cheque', provided: true }] } },
+  { key: 'personal', tag: 'Edge case 3', title: 'Bank account in a person’s name', why: 'An LLP gives a partner’s personal account. This is common with small vendors and is not automatically fraud, but payment can’t go there without proof. Goes to review, and the vendor is asked for a business account.',
+    data: { legalName: 'Kumar Logistics LLP', entityType: 'LLP', country: 'IN', state: 'Tamil Nadu', address: '7 GST Road, Guindy, Chennai 600032', contactName: 'Rakesh Kumar', contactEmail: 'kumarlogistics.chn@gmail.com', taxId: '33AAQFK2290L1ZY', pan: 'AAQFK2290L',
+      bank: { holderName: 'Rakesh Kumar', account: '20145678901', bankCode: 'IOBA0000123' },
+      documents: [{ type: 'incorporation_certificate', provided: true }, { type: 'gst_certificate', provided: true }, { type: 'pan_card', provided: true }, { type: 'cancelled_cheque', provided: true }] } },
+  { key: 'fraud', tag: 'Edge case 4', title: 'New vendor reuses an existing vendor’s bank account', why: 'Clean submission, valid GSTIN, but the bank account already belongs to approved vendor V-1042 under a different name. This is a payment-diversion pattern, so it is REJECTED and escalated. The vendor email deliberately gives no reason, to avoid tipping off.',
+    data: { legalName: 'Kaveri Pack Solutions Private Limited', entityType: 'Private Limited', country: 'IN', state: 'Karnataka', address: '3rd Floor, 12 Residency Road, Bengaluru 560025', contactName: 'Vikram N', contactEmail: 'vikram@kaveripacksolutions.in', taxId: '29AAPCK4410B1ZP', pan: 'AAPCK4410B',
+      bank: { holderName: 'Kaveri Pack Solutions Pvt Ltd', account: '50200012345678', bankCode: 'HDFC0001234' },
+      documents: [{ type: 'incorporation_certificate', provided: true }, { type: 'gst_certificate', provided: true }, { type: 'pan_card', provided: true }, { type: 'cancelled_cheque', provided: true }] } }
+];
+
+</script>
+<script>
+{
+const $ = (q) => document.querySelector(q);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const STAGES = ['Intake', 'Completeness', 'Format', 'Cross-check', 'Risk', 'Decision', 'Communicate'];
+let history = []; try { history = JSON.parse(localStorage.getItem('vo_hist') || '[]'); } catch (e) { history = []; }
+const save = () => { try { localStorage.setItem('vo_hist', JSON.stringify(history.slice(0, 100))); } catch (e) {} };
+let instant = false, current = PRESETS[0].key, busy = false;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sleep = (ms) => new Promise(r => setTimeout(r, instant || reduce ? 0 : ms));
+
+// ---------- form
+const FIELDS = [['legalName', 'Legal entity name'], ['entityType', 'Entity type'], ['country', 'Country'], ['state', 'State / region'], ['address', 'Registered address'], ['contactName', 'Contact name'], ['contactEmail', 'Contact email'], ['taxId', 'Tax ID (GSTIN / VAT)'], ['pan', 'PAN (India only)']];
+const BANK = [['holderName', 'Account holder name'], ['account', 'Account no. / IBAN'], ['bankCode', 'IFSC / BIC']];
+function renderForm(d) {
+  const c = (d.country || 'IN').toUpperCase(); const req = ENGINE.REQUIRED_DOCS[c] || [];
+  const docs = d.documents || [];
+  const fld = ([k, l]) => k === 'country' ? `<div><label for="f_${k}">${l}</label><select id="f_${k}" name="${k}">${['IN', 'DE', 'US'].map(x => `<option ${x === c ? 'selected' : ''}>${x}</option>`).join('')}</select></div>`
+    : k === 'entityType' ? `<div><label for="f_${k}">${l}</label><select id="f_${k}" name="${k}">${['Private Limited', 'Public Limited', 'LLP', 'Partnership', 'Proprietorship', 'GmbH'].map(x => `<option ${x === d[k] ? 'selected' : ''}>${x}</option>`).join('')}</select></div>`
+    : `<div ${k === 'legalName' || k === 'address' ? 'style="grid-column:1/-1"' : ''}><label for="f_${k}">${l}</label><input id="f_${k}" name="${k}" value="${esc(d[k])}"></div>`;
+  $('#f').innerHTML = `<div class="two">${FIELDS.map(fld).join('')}</div>
+   <fieldset><legend>Bank details</legend>${BANK.map(([k, l]) => `<label for="b_${k}">${l}</label><input id="b_${k}" name="b_${k}" value="${esc((d.bank || {})[k])}">`).join('')}</fieldset>
+   <fieldset><legend>Documents (attached · valid until)</legend>${req.length ? req.map(([t, l]) => { const x = docs.find(z => z.type === t) || {}; return `<div class="doc"><input type="checkbox" id="d_${t}" ${x.provided ? 'checked' : ''} aria-label="${esc(l)} attached"><label for="d_${t}" style="margin:0;color:var(--ink);font-weight:500">${esc(l)}</label><input type="date" id="e_${t}" value="${esc(x.expiry || '')}" aria-label="${esc(l)} expiry"></div>`; }).join('') : '<p class="sub">No document rules for this country.</p>'}</fieldset>`;
+  $('#f_country').onchange = () => { const v = readForm(); v.country = $('#f_country').value; renderForm(v); syncJson(); };
+  $('#f').oninput = syncJson;
+}
+function readForm() {
+  const g = (id) => ($('#' + id) || {}).value || '';
+  const d = {}; FIELDS.forEach(([k]) => d[k] = g('f_' + k).trim());
+  d.bank = {}; BANK.forEach(([k]) => d.bank[k] = g('b_' + k).trim());
+  const req = ENGINE.REQUIRED_DOCS[d.country] || [];
+  d.documents = req.map(([t]) => { const o = { type: t, provided: !!($('#d_' + t) || {}).checked }; const e = g('e_' + t); if (e) o.expiry = e; return o; });
+  if (d.country !== 'IN') delete d.pan;
+  return d;
+}
+const syncJson = () => { $('#json').value = JSON.stringify(readForm(), null, 2); };
+$('#applyJson').onclick = () => { try { const d = JSON.parse($('#json').value); renderForm(d); $('#jsonErr').textContent = 'Loaded.'; current = 'custom'; markPreset(); } catch (e) { $('#jsonErr').textContent = 'Invalid JSON: ' + e.message; } };
+
+function markPreset() { document.querySelectorAll('.pre').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === current)); }
+$('#presets').innerHTML = PRESETS.map(p => `<button type="button" class="pre" data-k="${p.key}" aria-pressed="false"><b><span class="tag">${esc(p.tag)}</span>${esc(p.title)}</b></button>`).join('');
+$('#presets').onclick = (e) => { const b = e.target.closest('.pre'); if (!b || busy) return; current = b.dataset.k; const p = PRESETS.find(x => x.key === current); renderForm(JSON.parse(JSON.stringify(p.data))); syncJson(); markPreset(); showWhy(); resetRun(); };
+const showWhy = () => { const p = PRESETS.find(x => x.key === current); $('#why').innerHTML = p ? `<p class="why"><b>${esc(p.tag)}:</b> ${esc(p.why)}</p>` : ''; };
+
+// ---------- run view
+function resetRun() { $('#rail').innerHTML = STAGES.map((s, i) => `<div class="st" id="st${i}"><b>${s}</b><i>waiting</i></div>`).join(''); $('#feed').innerHTML = '<div class="empty">Ready. Press <b>Run onboarding</b>.</div>'; $('#result').innerHTML = ''; }
+const stageState = (i, cls, txt) => { const el = $('#st' + i); el.className = 'st ' + cls; el.querySelector('i').textContent = txt; };
+const chkHtml = (c) => `<div class="chk"><span class="dot ${c.result}">${c.result === 'pass' ? '✓' : c.result === 'warn' ? '!' : '✕'}</span><span class="stg">${esc(c.stage)}</span><div><strong>${esc(c.label)}</strong>${c.sev !== 'ok' ? `<span class="sevb ${c.sev}">${c.sev.toUpperCase()}</span>` : ''}<p>${esc(c.detail)}</p></div></div>`;
+
+function resultHtml(r, rec) {
+  return `<div class="decision ${r.status}"><div class="sub">Decision · ${esc(rec.vendor)} · run ${esc(rec.id)}</div><div class="big" style="margin:6px 0">${r.status}</div><b>${esc(r.sub)}</b><p style="margin:6px 0 0">${esc(r.reason)}</p></div>
+  <div class="outs">
+   <div class="box"><h3>Email to vendor ${r.email ? '<button class="copy" data-copy="email">Copy</button>' : ''}</h3>${r.email ? `<div class="sub">Subject: ${esc(r.email.subject)}</div><pre id="emailTxt">${esc(r.email.body)}</pre>` : '<p class="sub">No email. This one waits on an internal reviewer only.</p>'}</div>
+   <div class="box"><h3>Internal note</h3><pre>${esc(r.internal)}</pre></div>
+  </div>
+  <details><summary>Audit trail (JSON)</summary><pre>${esc(JSON.stringify({ run: rec.id, at: rec.at, input: rec.input, status: r.status, outcome: r.sub, checks: r.checks.map(c => ({ stage: c.stage, check: c.label, result: c.result, severity: c.sev, detail: c.detail })) }, null, 2))}</pre></details>`;
+}
+$('#result').onclick = async (e) => { const b = e.target.closest('[data-copy]'); if (!b) return; const t = ($('#emailTxt') || {}).textContent || ''; try { await navigator.clipboard.writeText(t); b.textContent = 'Copied'; } catch (err) { b.textContent = 'Select text to copy'; } };
+
+async function runOne(input, animate) {
+  const t0 = performance.now();
+  const r = ENGINE.run(input);
+  const rec = { id: 'R-' + (1 + history.reduce((m, h) => Math.max(m, +String(h.id).slice(2) || 1000), 1000)), at: new Date().toISOString(), vendor: input.legalName || 'Unnamed', country: input.country, preset: current, input, status: r.status, sub: r.sub, issues: r.counts.block + r.counts.review + r.counts.fixable, checks: r.checks.length, ms: 0 };
+  if (animate) {
+    resetRun(); $('#feed').innerHTML = '';
+    for (let i = 0; i < 5; i++) {
+      stageState(i, 'run', 'running…'); await sleep(350);
+      const cs = r.checks.filter(c => c.stage === STAGES[i]);
+      for (const c of cs) { $('#feed').insertAdjacentHTML('beforeend', chkHtml(c)); $('#feed').scrollTop = 1e6; await sleep(160); }
+      const f = cs.filter(c => c.result === 'fail').length, w = cs.filter(c => c.result === 'warn').length;
+      stageState(i, f ? 'fail' : w ? 'warn' : 'pass', cs.length ? (f ? `${f} issue${f > 1 ? 's' : ''}` : w ? 'note' : `${cs.length} passed`) : 'n/a');
+    }
+    stageState(5, 'run', 'deciding…'); await sleep(400);
+    stageState(5, r.status === 'APPROVED' ? 'pass' : r.status === 'PENDING' ? 'warn' : 'fail', r.status.toLowerCase());
+    stageState(6, 'run', 'drafting…'); await sleep(350);
+    stageState(6, 'pass', r.email ? 'email ready' : 'note ready');
+  }
+  rec.ms = Math.round(performance.now() - t0);
+  rec.result = r; history.unshift(rec); save(); renderDash();
+  if (animate) $('#result').innerHTML = resultHtml(r, rec);
+  return rec;
+}
+function showRecord(rec) {
+  const r = rec.result || ENGINE.run(rec.input);
+  current = rec.preset; markPreset(); renderForm(rec.input); syncJson(); showWhy();
+  resetRun(); $('#feed').innerHTML = r.checks.map(chkHtml).join('');
+  STAGES.slice(0, 5).forEach((s, i) => { const cs = r.checks.filter(c => c.stage === s); const f = cs.filter(c => c.result === 'fail').length; stageState(i, f ? 'fail' : cs.some(c => c.result === 'warn') ? 'warn' : 'pass', cs.length ? (f ? f + ' issue(s)' : cs.length + ' passed') : 'n/a'); });
+  stageState(5, r.status === 'APPROVED' ? 'pass' : r.status === 'PENDING' ? 'warn' : 'fail', r.status.toLowerCase()); stageState(6, 'pass', 'done');
+  $('#result').innerHTML = resultHtml(r, rec); tab('run');
+}
+$('#runBtn').onclick = async () => { if (busy) return; busy = true; $('#runBtn').disabled = true; try { await runOne(readForm(), true); } finally { busy = false; $('#runBtn').disabled = false; } };
+$('#instant').onclick = () => { instant = !instant; $('#instant').textContent = 'Instant mode: ' + (instant ? 'on' : 'off'); $('#instant').setAttribute('aria-pressed', instant); };
+
+// ---------- dashboard
+function renderDash() {
+  const n = history.length, cnt = (s) => history.filter(h => h.status === s).length;
+  const a = cnt('APPROVED'), p = cnt('PENDING'), r = cnt('REJECTED');
+  const avgIssues = n ? (history.reduce((s, h) => s + h.issues, 0) / n).toFixed(1) : '0';
+  $('#kpis').innerHTML = `<div class="kpi"><span>Total runs</span><b>${n}</b></div><div class="kpi a"><span>Approved</span><b>${a}</b></div><div class="kpi p"><span>Pending</span><b>${p}</b></div><div class="kpi r"><span>Rejected</span><b>${r}</b></div><div class="kpi"><span>Avg issues / run</span><b>${avgIssues}</b></div>`;
+  $('#bar').innerHTML = n ? `<div style="width:${a / n * 100}%;background:var(--ok)" title="Approved"></div><div style="width:${p / n * 100}%;background:var(--warn)" title="Pending"></div><div style="width:${r / n * 100}%;background:var(--red)" title="Rejected"></div>` : '';
+  $('#hist').innerHTML = history.map((h, i) => `<tr data-i="${i}"><td class="mono">${esc(new Date(h.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }))}</td><td class="mono">${esc(h.id)}</td><td>${esc(h.vendor)}</td><td>${esc(h.country)}</td><td><span class="pill ${esc(h.status)}">${esc(h.status)}</span></td><td>${esc(h.sub)}</td><td class="n">${h.issues}</td><td class="n">${h.checks}</td></tr>`).join('');
+  $('#histEmpty').style.display = n ? 'none' : 'block';
+  $('#navCount').textContent = n ? `(${n})` : '';
+}
+$('#hist').onclick = (e) => { const tr = e.target.closest('tr'); if (tr) showRecord(history[+tr.dataset.i]); };
+$('#runAll').onclick = async () => { const keep = current; for (const p of PRESETS) { current = p.key; await runOne(JSON.parse(JSON.stringify(p.data)), false); } current = keep; };
+$('#clear').onclick = () => { history = []; save(); renderDash(); };
+
+// ---------- rules tab + tabs
+$('#master').innerHTML = ENGINE.VENDOR_MASTER.map(v => `<tr><td class="mono">${esc(v.id)}</td><td>${esc(v.name)}</td><td class="mono">${esc(v.taxId)}</td><td class="mono">${esc(v.account)}</td></tr>`).join('');
+function tab(v) { document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === v)); document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v)); }
+document.querySelector('nav').onclick = (e) => { const b = e.target.closest('button'); if (b) tab(b.dataset.v); };
+
+// history from storage lacks result objects only if stale; recompute lazily
+renderForm(JSON.parse(JSON.stringify(PRESETS[0].data))); syncJson(); markPreset(); showWhy(); resetRun(); renderDash();
+}
+</script>
+</body>
+</html>
