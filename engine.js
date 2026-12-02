@@ -46,7 +46,8 @@ const ENGINE = (() => {
   const ENTITY_PAN = { 'Private Limited': 'C', 'Public Limited': 'C', 'LLP': 'F', 'Partnership': 'F', 'Proprietorship': 'P' };
 
   // Each check: {stage, id, label, result: pass|warn|fail, sev: ok|info|fixable|review|block, detail, ask?}
-  function run(sub) {
+  function run(sub, ext) {
+    ext = ext || {};
     const out = []; const add = (o) => out.push(Object.assign({ result: 'pass', sev: 'ok' }, o));
     const s = sub || {}; const c = (s.country || '').toUpperCase();
     const bank = s.bank || {}; const docs = s.documents || [];
@@ -68,6 +69,22 @@ const ENGINE = (() => {
     const expired = docs.filter(d => d.provided && d.expiry && d.expiry < TODAY());
     if (expired.length) add({ stage: 'Completeness', id: 'expiry', label: 'Documents in date', result: 'fail', sev: 'fixable', detail: expired.map(d => `${(req.find(r => r[0] === d.type) || [0, d.type])[1]} expired on ${d.expiry}`).join('; '), ask: expired.map(d => `A current copy of the ${(req.find(r => r[0] === d.type) || [0, d.type.replace(/_/g, ' ')])[1].toLowerCase()} (the one we received is dated/valid only until ${d.expiry})`) });
     else add({ stage: 'Completeness', id: 'expiry', label: 'Documents in date', detail: 'No expired documents' });
+
+
+    // ---- 2b. Document AI: what the uploaded files actually are and say
+    const DOC_NAMES = { incorporation_certificate: 'certificate of incorporation', gst_certificate: 'GST registration certificate', pan_card: 'PAN card', cancelled_cheque: 'cancelled cheque', registration_extract: 'commercial register extract', vat_certificate: 'VAT certificate', bank_letter: 'bank confirmation letter', utility_bill: 'utility / electricity bill', other: 'an unrelated document' };
+    const readDocs = req.filter(([t]) => docs.find(d => d.type === t && d.provided) && ext[t]);
+    for (const [t, label] of readDocs) {
+      const e = ext[t];
+      if (e.error && e.system) { add({ stage: 'Document AI', id: 'read_' + t, label: `Read ${label}`, result: 'warn', sev: 'info', detail: `Not machine-verified: ${e.error}. A reviewer should open this file.` }); continue; }
+      if (e.error) { add({ stage: 'Document AI', id: 'read_' + t, label: `Read ${label}`, result: 'fail', sev: 'fixable', detail: `Could not read the file: ${e.error}`, ask: [`A clearer copy of the ${label.toLowerCase()} (the file we received could not be read)`] }); continue; }
+      const found = ['legalName', 'gstin', 'pan', 'vatId', 'accountNumber', 'ifsc', 'iban', 'bic', 'accountHolder'].filter(k => e[k]).map(k => `${k}: ${e[k]}`).join(' · ');
+      if (e.docType && e.docType !== t) add({ stage: 'Document AI', id: 'type_' + t, label: `Right document in "${label}" slot`, result: 'fail', sev: 'fixable', detail: `${e.engine || 'AI'} classified this file as ${DOC_NAMES[e.docType] || e.docType}, not a ${DOC_NAMES[t]}.`, ask: [`The correct ${DOC_NAMES[t]} (the file uploaded in its place looks like ${DOC_NAMES[e.docType] || 'a different document'})`] });
+      else add({ stage: 'Document AI', id: 'read_' + t, label: `Read ${label}`, detail: `${e.engine || 'AI'} confirmed document type${e.confidence != null ? ` (confidence ${Math.round(e.confidence * 100)}%)` : ''}. Found ${found || 'no key fields'}` });
+    }
+    const unread = req.filter(([t]) => docs.find(d => d.type === t && d.provided) && !ext[t]);
+    if (unread.length && Object.keys(ext).length) add({ stage: 'Document AI', id: 'unread', label: 'Documents machine-verified', result: 'warn', sev: 'info', detail: `No file to read for: ${unread.map(x => x[1]).join(', ')}. Marked attached but not verified.` });
+    if (!Object.keys(ext).length) add({ stage: 'Document AI', id: 'none', label: 'Document reading', result: 'warn', sev: 'info', detail: 'No document files uploaded, so document contents were not verified.' });
 
     // ---- 3. Format validation
     const tax = String(s.taxId || '').toUpperCase().replace(/\s/g, '');
@@ -111,6 +128,31 @@ const ENGINE = (() => {
         const personal = !hasLegalSuffix(bank.holderName) && hasLegalSuffix(s.legalName);
         add({ stage: 'Cross-check', id: 'holder', label: 'Bank holder name ↔ legal name', result: 'fail', sev: 'review', detail: `Only ${pct}% match: account held by "${bank.holderName}", vendor is "${s.legalName}".` + (personal ? ' Account appears to be a personal account, not the business.' : ''), ask: [personal ? `A bank account in the name of ${s.legalName}. Payments can't go to a personal account. If the business has none yet, send a bank letter linking this account to the entity.` : `A bank letter confirming the account holder; the name on the account ("${bank.holderName}") does not match your legal name`] });
       }
+    }
+
+    // Document contents vs form (only for documents the AI read as the right type)
+    const ok = (t) => ext[t] && !ext[t].error && (!ext[t].docType || ext[t].docType === t) ? ext[t] : null;
+    const digits = (v) => String(v || '').replace(/\D/g, '');
+    const up = (v) => String(v || '').toUpperCase().replace(/\s/g, '');
+    const docXC = [];
+    for (const t of ['incorporation_certificate', 'gst_certificate', 'pan_card', 'registration_extract', 'vat_certificate']) {
+      const e = ok(t); if (e && e.legalName && s.legalName) { const sim = nameSim(e.legalName, s.legalName); docXC.push(sim >= 0.8 ? null : { what: `Name on ${DOC_NAMES[t]}`, doc: e.legalName, form: s.legalName, ask: `Please confirm your legal name: your ${DOC_NAMES[t]} says "${e.legalName}"` }); }
+    }
+    const g = ok('gst_certificate'); if (g && g.gstin && tax && up(g.gstin) !== tax) docXC.push({ what: 'GSTIN on certificate', doc: up(g.gstin), form: tax, ask: `Please confirm your GSTIN: the certificate shows ${up(g.gstin)}, the form says ${tax}` });
+    const pc = ok('pan_card'); if (pc && pc.pan && s.pan && up(pc.pan) !== up(s.pan)) docXC.push({ what: 'PAN on PAN card', doc: up(pc.pan), form: up(s.pan), ask: `Please confirm your PAN: the PAN card shows ${up(pc.pan)}, the form says ${up(s.pan)}` });
+    const vc = ok('vat_certificate'); if (vc && vc.vatId && tax && up(vc.vatId) !== tax) docXC.push({ what: 'VAT ID on certificate', doc: up(vc.vatId), form: tax, ask: `Please confirm your VAT ID: the certificate shows ${up(vc.vatId)}` });
+    const ch = ok('cancelled_cheque') || ok('bank_letter');
+    if (ch) {
+      const docAcct = ch.accountNumber ? digits(ch.accountNumber) : ch.iban ? up(ch.iban) : '';
+      const formAcct = c === 'DE' ? up(bank.account) : digits(bank.account);
+      if (docAcct && formAcct && docAcct !== formAcct) docXC.push({ what: 'Account number on cheque / bank letter', doc: docAcct, form: formAcct, ask: `Please confirm your bank account: the cheque/bank letter shows ${docAcct}, the form says ${formAcct}` });
+      const code = up(ch.ifsc || ch.bic); if (code && bank.bankCode && code !== up(bank.bankCode) && /^[A-Z]{4}0[A-Z0-9]{6}$|^[A-Z]{6}/.test(up(bank.bankCode))) docXC.push({ what: 'IFSC / BIC on cheque', doc: code, form: up(bank.bankCode), ask: `Please confirm your bank code: the cheque shows ${code}` });
+      if (ch.accountHolder && bank.holderName && nameSim(ch.accountHolder, bank.holderName) < 0.8) docXC.push({ what: 'Account holder on cheque', doc: ch.accountHolder, form: bank.holderName, ask: `Please confirm the account holder: the cheque is in the name of "${ch.accountHolder}"` });
+    }
+    const real = docXC.filter(Boolean);
+    if (Object.keys(ext).length) {
+      if (real.length) real.forEach((x, i) => add({ stage: 'Cross-check', id: 'docxc' + i, label: `${x.what} ↔ form`, result: 'fail', sev: 'review', detail: `Document says "${x.doc}", form says "${x.form}".`, ask: [x.ask] }));
+      else add({ stage: 'Cross-check', id: 'docxc', label: 'Document contents ↔ form', detail: 'Names, tax IDs and bank details read from the documents match the form' });
     }
     const dom = email.split('@')[1] || '';
     if (dom && FREE_MAIL.includes(dom.toLowerCase()) && hasLegalSuffix(s.legalName || '')) add({ stage: 'Cross-check', id: 'domain', label: 'Business email domain', result: 'warn', sev: 'info', detail: `Registered company using a free mailbox (${dom}). Not blocking, noted for reviewer.` });
